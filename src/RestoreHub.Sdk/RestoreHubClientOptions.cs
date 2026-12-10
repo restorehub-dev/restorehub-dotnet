@@ -11,7 +11,7 @@ namespace RestoreHub.Sdk
         /// <summary>API origin. Operation paths already include <c>/api/v1</c>.</summary>
         public Uri BaseUrl { get; set; } = new Uri("https://api.restorehub.net");
 
-        /// <summary>Retries for 429 (non plan-gate) and 5xx responses. AGENTS.md recommends at most 3.</summary>
+        /// <summary>Retries for 429 (any method, never plan gates) and for 5xx / network errors on GET and HEAD only. AGENTS.md recommends at most 3.</summary>
         public int MaxRetries { get; set; } = 3;
 
         /// <summary>First backoff delay; doubles per attempt when no Retry-After header is sent.</summary>

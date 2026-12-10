@@ -64,7 +64,10 @@ Non-2xx responses throw a `RestoreHubException` subclass:
 | 429 | `RateLimitException` (`RetryAfter`, `CooldownRemainingMs`) |
 | 5xx | `ServerException` |
 
-429 and 5xx are retried up to `MaxRetries` (default 3), honoring `Retry-After`, else exponential backoff.
+Retries (up to `MaxRetries`, default 3) honor `Retry-After`, else exponential backoff:
+
+- 429 is retried on any method.
+- 5xx and network errors (`HttpRequestException`) are retried only for GET and HEAD, never for POST, PUT, PATCH or DELETE, so a write is never sent twice.
 Plan gates are never retried: show `UpgradeUrl` to the user.
 
 ## Webhooks

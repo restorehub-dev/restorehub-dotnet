@@ -89,6 +89,34 @@ public class ClientTests
     }
 
     [Fact]
+    public async Task PostWith503IsNotRetried()
+    {
+        var (c, h) = Make();
+        h.Enqueue(HttpStatusCode.ServiceUnavailable, "{\"error\":\"down\"}");
+        await Assert.ThrowsAsync<ServerException>(() => c.Servers.CreateServersAsync(new { }));
+        Assert.Single(h.Requests);
+    }
+
+    [Fact]
+    public async Task GetWith503IsRetried()
+    {
+        var (c, h) = Make();
+        h.Enqueue(HttpStatusCode.ServiceUnavailable, "{\"error\":\"down\"}").Enqueue(HttpStatusCode.OK, "{}");
+        await c.Servers.ListServersAsync();
+        Assert.Equal(2, h.Requests.Count);
+    }
+
+    [Fact]
+    public async Task PostWith429IsRetried()
+    {
+        var (c, h) = Make();
+        h.Enqueue((HttpStatusCode)429, "{\"error\":\"slow\",\"code\":\"RATE_LIMITED\"}", r => r.Headers.Add("Retry-After", "0"))
+         .Enqueue(HttpStatusCode.OK, "{}");
+        await c.Servers.CreateServersAsync(new { });
+        Assert.Equal(2, h.Requests.Count);
+    }
+
+    [Fact]
     public async Task GivesUpAfterMaxRetries()
     {
         var (c, h) = Make();

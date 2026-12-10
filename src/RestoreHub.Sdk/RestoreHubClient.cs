@@ -102,19 +102,35 @@ namespace RestoreHub.Sdk
                 else if (body != null)
                     request.Content = new StringContent(JsonSerializer.Serialize(body, JsonOptions), Encoding.UTF8, "application/json");
 
-                var response = await _http.SendAsync(request, ct).ConfigureAwait(false);
+                // Same rules in every Restore Hub SDK: 429 on any method (never plan gates);
+                // 5xx and network errors only on GET/HEAD, since writes may already have taken effect.
+                var idempotent = method == "GET" || method == "HEAD";
+                var canRetry = attempt < _options.MaxRetries && !(body is HttpContent);
+                HttpResponseMessage response;
+                try
+                {
+                    response = await _http.SendAsync(request, ct).ConfigureAwait(false);
+                }
+                catch (HttpRequestException) when (idempotent && canRetry)
+                {
+                    await Task.Delay(Backoff(attempt, null), ct).ConfigureAwait(false);
+                    continue;
+                }
                 if (response.IsSuccessStatusCode) return response;
 
                 var raw = response.Content == null ? "" : await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 var error = ToException(response, raw);
-                var retryable = (error is RateLimitException || error is ServerException) && !(body is HttpContent);
-                if (!retryable || attempt >= _options.MaxRetries) { response.Dispose(); throw error; }
-
-                var delay = error.RetryAfter ?? TimeSpan.FromMilliseconds(_options.InitialRetryDelay.TotalMilliseconds * Math.Pow(2, attempt));
-                if (delay > _options.MaxRetryDelay) delay = _options.MaxRetryDelay;
+                var retryable = error is RateLimitException || (error is ServerException && idempotent);
                 response.Dispose();
-                await Task.Delay(delay, ct).ConfigureAwait(false);
+                if (!retryable || !canRetry) throw error;
+                await Task.Delay(Backoff(attempt, error.RetryAfter), ct).ConfigureAwait(false);
             }
+        }
+
+        private TimeSpan Backoff(int attempt, TimeSpan? retryAfter)
+        {
+            var delay = retryAfter ?? TimeSpan.FromMilliseconds(_options.InitialRetryDelay.TotalMilliseconds * Math.Pow(2, attempt));
+            return delay > _options.MaxRetryDelay ? _options.MaxRetryDelay : delay;
         }
 
         private static string BuildQuery((string, object?)[]? query)
