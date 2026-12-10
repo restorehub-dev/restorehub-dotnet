@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>RestoreHub.Sdk.AspNetCore</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>Restore Hub</Authors>
+    <Description>ASP.NET Core middleware that verifies Restore Hub webhook signatures.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../RestoreHub.Sdk/RestoreHub.Sdk.csproj" />
+  </ItemGroup>
+</Project>

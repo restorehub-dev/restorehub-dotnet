@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RestoreHub.Sdk.AspNetCore/RestoreHub.Sdk.AspNetCore.csproj" />
+    <Project Path="src/RestoreHub.Sdk/RestoreHub.Sdk.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RestoreHub.Sdk.Tests/RestoreHub.Sdk.Tests.csproj" />
+  </Folder>
+</Solution>
